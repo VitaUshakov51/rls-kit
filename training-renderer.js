@@ -1,4 +1,5 @@
 import {PATTERNS,PRINT_KEYS} from './renderer.js?v=22p2';
+import {isJacketPattern,jacketPatternAsset} from './jacket-patterns.js?v=23w1';
 export const TRAINING_COLOR_KEYS=Object.freeze(['jacket','inserts','pants','pantsInserts',...PRINT_KEYS]);
 export const TRAINING_DEFAULTS=Object.freeze({jacket:'#bfc1c4',inserts:'#191d24',pants:'#191d24',pantsInserts:'#bfc1c4',print:'#191d24',printSecondary:'#262626',printTertiary:'#9b9424',printFourth:'#fffcdb',printFifth:'#d9dadb',topMode:'inserts',pantsMode:'inserts',pattern:'original'});
 export function normalizeTrainingState(value){
@@ -8,7 +9,7 @@ export function normalizeTrainingState(value){
   for(const key of ['jacket','inserts','pants','pantsInserts'])if(result[key]==='#191919')result[key]='#191d24';
   if(['inserts','print'].includes(value?.topMode))result.topMode=value.topMode;
   if(['inserts','plain'].includes(value?.pantsMode))result.pantsMode=value.pantsMode;
-  if(PATTERNS.some(p=>p.id===value?.pattern&&p.id!=='none'))result.pattern=value.pattern;
+  if(isJacketPattern(value?.pattern))result.pattern=value.pattern;
   return result;
 }
 export function applyTrainingReferenceColors(value){
@@ -24,8 +25,7 @@ export function trainingAsset(name,{preview=false}={}){
   return 'assets/training/'+file+'?v=20';
 }
 export function trainingPatternAsset(id,{preview=false,extra=false}={}){
-  if(!PATTERNS.some(p=>p.id===id&&id!=='none'))throw new Error('Unknown training pattern');
-  return 'assets/training/'+(preview?'preview/':'')+'patterns/'+id+(extra?'-extra':'')+'.png?v=22t2';
+  return jacketPatternAsset(id,{preview,extra});
 }
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
 const byte=value=>Math.max(0,Math.min(255,Math.round(value)));

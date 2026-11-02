@@ -5,9 +5,12 @@ import {drawBoots,BOOT_PLACEMENTS} from './boots.js?v=8';
 import {createExportFeedback,waitForExportPaint} from './export-feedback.js?v=12';
 import {normalizeSuitState,suitAsset} from './suit-renderer.js?v=20';
 import {createSuitPreview} from './suit-preview.js?v=20';
-import {normalizeTrainingState,applyTrainingReferenceColors,trainingAsset} from './training-renderer.js?v=22t2';
-import {createTrainingPreview} from './training-preview.js?v=22t2';
+import {normalizeTrainingState,applyTrainingReferenceColors,trainingAsset} from './training-renderer.js?v=23w1';
+import {createTrainingPreview} from './training-preview.js?v=23w1';
 import {OUTERWEAR,createOuterwearConfig} from './outerwear-renderer.js?v=20';
+import {JACKET_PATTERNS,isJacketPattern} from './jacket-patterns.js?v=23w1';
+import {normalizeWindbreakerState,applyWindbreakerReferenceColors,windbreakerAsset} from './windbreaker-renderer.js?v=23w1';
+import {createWindbreakerPreview} from './windbreaker-preview.js?v=23w1';
 import {recordMockupDownload} from './download-stats.js?v=22';
 const $ = id => document.getElementById(id);
 const STORAGE = 'rls-kit-builder-v1';
@@ -23,6 +26,13 @@ function trainingParts(section=trainingGroup){
     const labels=['Принт','Детали принта','Третий цвет принта','Четвёртый цвет принта','Пятый цвет принта'];
     PRINT_KEYS.slice(0,count).forEach((key,i)=>entries.push([key,labels[i],i?'Цвет: '+labels[i].toLowerCase():'Цвет принта']));
   }
+  return entries;
+}
+function windbreakerParts(value){
+  if(value.mode!=='print')return OUTERWEAR.windbreaker.parts;
+  const entries=[['main','Ткань ветровки','Цвет ветровки'],['inserts','Логотип','Цвет логотипа']];
+  const count=JACKET_PATTERNS.find(p=>p.id===value.pattern)?.colors?.length||1,labels=['Принт','Детали принта','Третий цвет принта','Четвёртый цвет принта','Пятый цвет принта'];
+  PRINT_KEYS.slice(0,count).forEach((key,i)=>entries.push([key,labels[i],i?'Цвет: '+labels[i].toLowerCase():'Цвет принта']));
   return entries;
 }
 let trainingState=normalizeTrainingState(null),trainingSelected='jacket',trainingReady=false;
@@ -59,12 +69,13 @@ const trainingPreview=createTrainingPreview(trainingCanvas,()=>{
   if(product==='training'){$('loading').hidden=true;$('canvasWrap').removeAttribute('aria-busy');$('download').disabled=exporting;}
 },message=>toast(message));
 const outerwear=Object.fromEntries(Object.entries(OUTERWEAR).map(([id,definition])=>{
-  const config=createOuterwearConfig(id),item={...definition,config,canvas:$(id+'Canvas'),poster:$(id+'BasePreview'),state:config.normalize(null),selected:definition.parts[0][0],ready:false};
+  const config=id==='windbreaker'?{normalize:normalizeWindbreakerState,asset:windbreakerAsset}:createOuterwearConfig(id),item={...definition,config,canvas:$(id+'Canvas'),poster:$(id+'BasePreview'),state:config.normalize(null),selected:definition.parts[0][0],ready:false};
   try{item.state=config.normalize(JSON.parse(localStorage.getItem(item.storage)));}catch{}
-  item.preview=createSuitPreview(item.canvas,()=>{
+  const painted=()=>{
     $('canvasWrap').classList.add(id+'-ready');
     if(product===id){$('loading').hidden=true;$('canvasWrap').removeAttribute('aria-busy');$('download').disabled=exporting;}
-  },config);
+  };
+  item.preview=id==='windbreaker'?createWindbreakerPreview(item.canvas,painted,message=>toast(message)):createSuitPreview(item.canvas,painted,config);
   return [id,item];
 }));
 const activeReady=()=>outerwear[product]?.ready??(product==='training'?trainingReady:product==='suit'?suitReady:ready);
@@ -145,9 +156,13 @@ function scheduleRender() {
   });
 }
 function updateControls() {
-  const outer=outerwear[product],isTraining=product==='training',isSuit=product!=='kit',colors=outer?outer.state:isTraining?trainingState:isSuit?suitState:state;
+  const outer=outerwear[product],isTraining=product==='training',isWindbreaker=product==='windbreaker',isJacket=isTraining||isWindbreaker,isSuit=product!=='kit',colors=outer?outer.state:isTraining?trainingState:isSuit?suitState:state;
   $('kitTabs').hidden=isSuit;
   $('trainingTabs').hidden=!isTraining;
+  $('windbreakerVariantSection').hidden=!isWindbreaker;
+  for(const button of document.querySelectorAll('.windbreaker-option')){
+    const active=button.dataset.windbreakerMode===outerwear.windbreaker.state.mode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
+  }
   $('trainingVariantSection').hidden=!isTraining;
   $('trainingVariantTitle').textContent=trainingGroup==='top'?'Вариант кофты':'Вариант брюк';
   for(const tab of document.querySelectorAll('.training-tab')){
@@ -159,7 +174,7 @@ function updateControls() {
   }
   $('trainingVariantHint').textContent=trainingGroup==='top'?'Принт наносится только на кофту, включая рукава и воротник.':'Брюки настраиваются отдельно от кофты.';
   $('previewTitle').textContent=outer?outer.title:isTraining?'Тренировочный костюм':isSuit?'Костюм в ваших цветах':'Форма в ваших цветах';
-  $('controlsHint').textContent=outer?(product==='winter'?'Выберите основной, второй цвет или логотип.':'Выберите основной цвет или вставки.'):isTraining?'Выберите верх или низ, затем вариант и цвета.':isSuit?'Выберите основной или второстепенный цвет.':'Выберите деталь, затем цвет.';
+  $('controlsHint').textContent=isWindbreaker?'Выберите вариант ветровки, деталь и цвет.':outer?(product==='winter'?'Выберите основной, второй цвет или логотип.':'Выберите основной цвет или вставки.'):isTraining?'Выберите верх или низ, затем вариант и цвета.':isSuit?'Выберите основной или второстепенный цвет.':'Выберите деталь, затем цвет.';
   $('stageTip').textContent=isSuit?'Нажмите на ткань или вставку, чтобы изменить цвет':'Нажмите на деталь формы, чтобы изменить цвет';
   for(const button of document.querySelectorAll('.product-button')){const active=button.dataset.product===product;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));}
   for (const tab of document.querySelectorAll('#kitTabs .tab')) {
@@ -169,13 +184,14 @@ function updateControls() {
   if(isTraining){$('parts').removeAttribute('aria-label');$('parts').setAttribute('aria-labelledby','training-tab-'+trainingGroup);$('parts').setAttribute('role','tabpanel');}
   else if(isSuit){$('parts').removeAttribute('aria-labelledby');$('parts').setAttribute('aria-label',outer?'Цвета: '+outer.title:isTraining?'Цвета тренировочного костюма':'Цвета парадного костюма');$('parts').setAttribute('role','group');}
   else{$('parts').removeAttribute('aria-label');$('parts').setAttribute('aria-labelledby','tab-'+group);$('parts').setAttribute('role','tabpanel');}
-  const entries=outer?[...outer.parts]:isTraining?trainingParts():isSuit?[...SUIT_PARTS]:GROUPS[group].filter(([key])=>key!=='backLogo'||state.backLogoEnabled);
+  const entries=outer?(isWindbreaker?windbreakerParts(outer.state):[...outer.parts]):isTraining?trainingParts():isSuit?[...SUIT_PARTS]:GROUPS[group].filter(([key])=>key!=='backLogo'||state.backLogoEnabled);
   if(!isSuit&&group==='shirt'&&PATTERNS.find(p=>p.id===state.pattern)?.secondary)entries.splice(4,0,['printSecondary','Детали принта','Цвет деталей принта']);
   if(!isSuit&&group==='shirt'&&PATTERNS.find(p=>p.id===state.pattern)?.tertiary)entries.splice(5,0,['printTertiary','Третий цвет принта','Третий цвет принта']);
   if(!isSuit&&group==='shirt'&&(PATTERNS.find(p=>p.id===state.pattern)?.colors?.length||0)>=4)entries.splice(6,0,['printFourth','Четвёртый цвет принта','Четвёртый цвет принта']);
   if(!isSuit&&group==='shirt'&&(PATTERNS.find(p=>p.id===state.pattern)?.colors?.length||0)>=5)entries.splice(7,0,['printFifth','Пятый цвет принта','Пятый цвет принта']);
   if(!isSuit&&group==='shirt'&&state.surnameEnabled)entries.push(['surnameColor','Фамилия','Цвет фамилии']);
   if(!isSuit&&!entries.some(p=>p[0]===selected))selected=entries[0][0];
+  if(outer&&!entries.some(p=>p[0]===outer.selected))outer.selected=entries[0][0];
   if(isTraining&&!entries.some(p=>p[0]===trainingSelected))trainingSelected=entries[0][0];
   const selection=outer?outer.selected:isTraining?trainingSelected:isSuit?suitSelected:selected;
   for (const [key,label] of entries) {
@@ -202,8 +218,9 @@ function updateControls() {
   for(const button of document.querySelectorAll('.swatch')) {
     const active=button.dataset.color===colors[selection];button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
   }
-  $('patternSection').hidden=isTraining?(trainingGroup!=='top'||trainingState.topMode!=='print'):isSuit||group!=='shirt';
-  $('trainingPatternHint').hidden=!isTraining;
+  $('patternSection').hidden=isTraining?(trainingGroup!=='top'||trainingState.topMode!=='print'):isWindbreaker?outer.state.mode!=='print':isSuit||group!=='shirt';
+  $('trainingPatternHint').hidden=!isJacket;
+  $('trainingPatternHint').textContent=isWindbreaker?'Принт наносится только на ветровку. Брюки не меняются.':'Принт наносится только на кофту. Брюки остаются без принта.';
   $('shortsPrintSection').hidden=isSuit||group!=='shorts'||(state.pattern!=='none'&&!canPrintShorts(state.pattern));
   $('shortsPrintToggle').checked=state.shortsPrintEnabled;
   $('shortsPrintToggle').disabled=isSuit||!canPrintShorts(state.pattern);
@@ -213,9 +230,9 @@ function updateControls() {
   $('backLogoToggle').checked=state.backLogoEnabled;
   $('backLogoColorButton').hidden=!state.backLogoEnabled;
   $('backLogoDot').style.backgroundColor=state.backLogo;
-  const activePattern=isTraining?trainingState.pattern:state.pattern;
-  $('referenceColors').hidden=!isTraining&&!PATTERNS.find(p=>p.id===activePattern)?.colors;
-  $('referenceColors').textContent=isTraining?'Цвета как на макете':'Цвета комплекта как на макете';
+  const activePattern=isTraining?trainingState.pattern:isWindbreaker?outer.state.pattern:state.pattern;
+  $('referenceColors').hidden=!isJacket&&!PATTERNS.find(p=>p.id===activePattern)?.colors;
+  $('referenceColors').textContent=isJacket?'Цвета как на макете':'Цвета комплекта как на макете';
   $('surnameToggle').checked=state.surnameEnabled;
   $('surnameFields').hidden=!state.surnameEnabled;
   $('surnameInput').value=state.surnameText;
@@ -226,13 +243,13 @@ function updateControls() {
   $('outlineColorRow').hidden=!outline?.enabled;
   $('outlineColor').value=outline?.color||'#ffffff';
   for(const button of document.querySelectorAll('.pattern-card')) {
-    button.hidden=isTraining&&button.dataset.pattern==='none';
-    if(button.dataset.pattern==='original')button.querySelector('span:last-of-type').textContent=isTraining?'Осколки':'Текущий';
+    button.hidden=isJacket&&!isJacketPattern(button.dataset.pattern);
+    if(button.dataset.pattern==='original')button.querySelector('span:last-of-type').textContent=isJacket?'Осколки':'Текущий';
     const active=button.dataset.pattern===activePattern;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
   }
 }
 function select(key) {
-  const outer=outerwear[product];if(outer){if(outer.parts.some(p=>p[0]===key)){outer.selected=key;updateControls();}return;}
+  const outer=outerwear[product];if(outer){if((product==='windbreaker'?windbreakerParts(outer.state):outer.parts).some(p=>p[0]===key)){outer.selected=key;updateControls();}return;}
   if(product==='training'){const section=['pants','pantsInserts'].includes(key)?'bottom':'top';if(trainingParts(section).some(p=>p[0]===key)){trainingGroup=section;trainingSelected=key;updateControls();}return;}
   if(product==='suit'){if(SUIT_PARTS.some(p=>p[0]===key)){suitSelected=key;updateControls();}return;}
   selected=key; group=[...PRINT_KEYS,'surnameColor'].includes(key)?'shirt':Object.keys(GROUPS).find(g=>GROUPS[g].some(p=>p[0]===key));updateControls();
@@ -308,6 +325,17 @@ for(const button of document.querySelectorAll('.training-option'))button.addEven
   }catch{if(request===patternRequest)toast('Принт не загрузился. Попробуйте ещё раз.');}
   finally{button.disabled=false;button.removeAttribute('aria-busy');}
 });
+for(const button of document.querySelectorAll('.windbreaker-option'))button.addEventListener('click',async()=>{
+  if(product!=='windbreaker')return;
+  const item=outerwear.windbreaker,mode=button.dataset.windbreakerMode,request=++patternRequest;if(item.state.mode===mode)return;
+  button.disabled=true;button.setAttribute('aria-busy','true');
+  try{
+    if(mode==='print')await item.preview.preparePattern(item.state.pattern);
+    if(request!==patternRequest||product!=='windbreaker')return;
+    item.state.mode=mode;save();updateControls();scheduleRender();
+  }catch{if(request===patternRequest)toast('Принт не загрузился. Попробуйте ещё раз.');}
+  finally{button.disabled=false;button.removeAttribute('aria-busy');}
+});
 $('colorPicker').addEventListener('input',event=>applyColor(event.target.value));
 $('hexInput').addEventListener('input',event=>{
   const raw=event.target.value.trim();const value=raw.startsWith('#')?raw:'#'+raw;
@@ -332,16 +360,18 @@ async function loadPattern(id,shorts=state.shortsPrintEnabled){
   return patternCache.request(materialKey(id,shorts));
 }
 for(const button of document.querySelectorAll('.pattern-card')) button.addEventListener('click',async()=>{
-  const request=++patternRequest,target=product,id=button.dataset.pattern,isTraining=target==='training';
-  if(target!=='kit'&&!isTraining)return;
+  const request=++patternRequest,target=product,id=button.dataset.pattern,isTraining=target==='training',isWindbreaker=target==='windbreaker';
+  if(target!=='kit'&&!isTraining&&!isWindbreaker)return;
+  if((isTraining||isWindbreaker)&&!isJacketPattern(id))return;
   button.disabled=true;button.classList.add('loading');button.setAttribute('aria-busy','true');
   try{
-    if(isTraining)await trainingPreview.preparePattern(id);else await loadPattern(id);
+    if(isTraining)await trainingPreview.preparePattern(id);else if(isWindbreaker)await outerwear.windbreaker.preview.preparePattern(id);else await loadPattern(id);
     if(request===patternRequest&&product===target){
-      const colors=isTraining?trainingState:state,preset=PATTERNS.find(p=>p.id===id);colors.pattern=id;
-      if(isTraining)colors.topMode='print';else if(!canPrintShorts(id))state.shortsPrintEnabled=false;
+      const colors=isTraining?trainingState:isWindbreaker?outerwear.windbreaker.state:state,preset=PATTERNS.find(p=>p.id===id);colors.pattern=id;
+      if(isTraining)colors.topMode='print';else if(isWindbreaker)colors.mode='print';else if(!canPrintShorts(id))state.shortsPrintEnabled=false;
       preset.colors?.forEach((color,i)=>colors[PRINT_KEYS[i]]=color);
       if(isTraining){if(PRINT_KEYS.indexOf(trainingSelected)>=(preset.colors?.length||1))trainingSelected='print';}
+      else if(isWindbreaker){if(PRINT_KEYS.indexOf(outerwear.windbreaker.selected)>=(preset.colors?.length||1))outerwear.windbreaker.selected='print';}
       else if(PRINT_KEYS.indexOf(selected)>=(preset.colors?.length||1))selected='print';
       save();updateControls();scheduleRender();
     }
@@ -352,7 +382,8 @@ for(const button of document.querySelectorAll('.pattern-card')) button.addEventL
 $('referenceColors').addEventListener('click',()=>{
   if(product==='training'){
     trainingState=applyTrainingReferenceColors(trainingState);
-  }else state=applyReferenceColors(state);
+  }else if(product==='windbreaker')outerwear.windbreaker.state=applyWindbreakerReferenceColors(outerwear.windbreaker.state);
+  else state=applyReferenceColors(state);
   save();updateControls();scheduleRender();
 });
 $('shortsPrintToggle').addEventListener('change',async event=>{
@@ -369,7 +400,7 @@ $('surnameInput').addEventListener('input',event=>{state.surnameText=event.targe
 $('surnameColorButton').addEventListener('click',()=>select('surnameColor'));
 $('backLogoToggle').addEventListener('change',event=>{state.backLogoEnabled=event.target.checked;if(!state.backLogoEnabled&&selected==='backLogo')selected='backNumber';save();updateControls();scheduleRender();});
 $('backLogoColorButton').addEventListener('click',()=>select('backLogo'));
-$('reset').addEventListener('click',()=>{const outer=outerwear[product];if(outer)outer.state=outer.config.normalize(null);else if(product==='training'){patternRequest++;trainingState=normalizeTrainingState(null);trainingGroup='top';trainingSelected='jacket';}else if(product==='suit')suitState=normalizeSuitState(null);else{patternRequest++;state=normalizeState(null);}save();updateControls();scheduleRender();toast('Исходный комплект восстановлен');});
+$('reset').addEventListener('click',()=>{const outer=outerwear[product];if(outer){if(product==='windbreaker')patternRequest++;outer.state=outer.config.normalize(null);}else if(product==='training'){patternRequest++;trainingState=normalizeTrainingState(null);trainingGroup='top';trainingSelected='jacket';}else if(product==='suit')suitState=normalizeSuitState(null);else{patternRequest++;state=normalizeState(null);}save();updateControls();scheduleRender();toast('Исходный комплект восстановлен');});
 function pickPart(x,y){
   if(outerwear[product])return outerwear[product].preview.pick(x,y);
   if(product==='training')return trainingPreview.pick(x,y);

@@ -1,5 +1,5 @@
-import {renderWindbreakerPixels,windbreakerAsset,mapWindbreakerPattern} from './windbreaker-renderer.js?v=24p1';
-import {JACKET_PATTERNS,jacketPatternAsset} from './jacket-patterns.js?v=24p1';
+import {renderWindbreakerPixels,windbreakerAsset,mapWindbreakerPattern} from './windbreaker-renderer.js?v=24p2';
+import {JACKET_PATTERNS,jacketPatternAsset} from './jacket-patterns.js?v=24p2';
 let model,frame,pattern=null;
 async function decode(url){
   const response=await fetch(url);if(!response.ok)throw new Error('Windbreaker asset unavailable');

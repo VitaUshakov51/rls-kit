@@ -1,6 +1,6 @@
-import {PRINT_KEYS} from './renderer.js?v=24p1';
+import {PRINT_KEYS} from './renderer.js?v=24p2';
 import {OUTERWEAR,normalizeOuterwearState,renderOuterwearPixels,outerwearAsset,outerwearSelectionAt} from './outerwear-renderer.js?v=20';
-import {JACKET_PATTERNS,isJacketPattern} from './jacket-patterns.js?v=24p1';
+import {JACKET_PATTERNS,isJacketPattern} from './jacket-patterns.js?v=24p2';
 export const WINDBREAKER_DEFAULTS=Object.freeze({...OUTERWEAR.windbreaker.defaults,print:'#191d24',printSecondary:'#262626',printTertiary:'#9b9424',printFourth:'#fffcdb',printFifth:'#d9dadb',mode:'inserts',pattern:'original'});
 export function normalizeWindbreakerState(value){
   const result={...WINDBREAKER_DEFAULTS,...normalizeOuterwearState('windbreaker',value)};

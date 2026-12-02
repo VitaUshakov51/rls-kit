@@ -1,5 +1,5 @@
-import {PATTERNS,PRINT_KEYS} from './renderer.js?v=24p2';
-import {isJacketPattern,jacketPatternAsset} from './jacket-patterns.js?v=24p2';
+import {PATTERNS,PRINT_KEYS} from './renderer.js?v=24p3';
+import {isJacketPattern,jacketPatternAsset} from './jacket-patterns.js?v=24p3';
 export const TRAINING_COLOR_KEYS=Object.freeze(['jacket','inserts','pants','pantsInserts',...PRINT_KEYS]);
 export const TRAINING_DEFAULTS=Object.freeze({jacket:'#bfc1c4',inserts:'#191d24',pants:'#191d24',pantsInserts:'#bfc1c4',print:'#191d24',printSecondary:'#262626',printTertiary:'#9b9424',printFourth:'#fffcdb',printFifth:'#d9dadb',topMode:'inserts',pantsMode:'inserts',pattern:'original'});
 export function normalizeTrainingState(value){

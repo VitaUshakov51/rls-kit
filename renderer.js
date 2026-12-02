@@ -62,7 +62,7 @@ export function canPrintShorts(id){
 export function patternAsset(id,{preview=false,bitmap=false,extra=false}={}){
   // Preview bitmaps are rendered directly from the original curves at the
   // canvas resolution. Phones never need to parse the 419,075-point source.
-  return 'assets/'+(preview?'preview/':'')+'patterns/'+id+(extra?'-extra':'')+'.'+(PATTERNS.find(p=>p.id===id)?.vector&&!preview&&!bitmap?'svg':'png')+'?v='+(PATTERNS.find(p=>p.id===id)?.shirtOnly?'22p2':'8');
+  return 'assets/'+(preview?'preview/':'')+'patterns/'+id+(extra?'-extra':'')+'.'+(PATTERNS.find(p=>p.id===id)?.vector&&!preview&&!bitmap?'svg':'png')+'?v='+(id==='beast-roar'?'24p3':PATTERNS.find(p=>p.id===id)?.shirtOnly?'22p2':'8');
 }
 export function shortsPatternAsset(id,{preview=false,extra=false}={}){
   return 'assets/'+(preview?'preview/':'')+'short-patterns/'+id+(extra?'-extra':'')+'.png?v=8';

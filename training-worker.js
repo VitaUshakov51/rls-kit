@@ -1,5 +1,5 @@
-import {renderTrainingPixels,trainingAsset,trainingPatternAsset} from './training-renderer.js?v=24p2';
-import {PATTERNS} from './renderer.js?v=24p2';
+import {renderTrainingPixels,trainingAsset,trainingPatternAsset} from './training-renderer.js?v=24p3';
+import {PATTERNS} from './renderer.js?v=24p3';
 let model,frame,pattern=null;
 async function decode(url){
   const response=await fetch(url);if(!response.ok)throw new Error('Training asset unavailable');

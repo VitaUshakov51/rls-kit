@@ -1,5 +1,5 @@
-import {normalizeWindbreakerState,renderWindbreakerPixels,windbreakerSelectionAt,windbreakerAsset,mapWindbreakerPattern} from './windbreaker-renderer.js?v=24p2';
-import {JACKET_PATTERNS,jacketPatternAsset} from './jacket-patterns.js?v=24p2';
+import {normalizeWindbreakerState,renderWindbreakerPixels,windbreakerSelectionAt,windbreakerAsset,mapWindbreakerPattern} from './windbreaker-renderer.js?v=24p3';
+import {JACKET_PATTERNS,jacketPatternAsset} from './jacket-patterns.js?v=24p3';
 import {createAssetCache} from './asset-cache.js?v=8';
 function loadImage(url){return new Promise((resolve,reject)=>{const image=new Image();image.decoding='async';image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Windbreaker image unavailable'));image.src=url;});}
 async function decode(url){
@@ -42,7 +42,7 @@ export function createWindbreakerPreview(canvas,onPaint,onError){
         model=await loadModel(true);canvas.width=model.width;canvas.height=model.height;output=new Uint8ClampedArray(model.source.length);
         if(typeof Worker==='function'){
           try{
-            worker=new Worker(new URL('./windbreaker-worker.js?v=24p2',import.meta.url),{type:'module'});
+            worker=new Worker(new URL('./windbreaker-worker.js?v=24p3',import.meta.url),{type:'module'});
             await new Promise((resolve,reject)=>{
               const timeout=setTimeout(()=>reject(new Error('Use compatible preview')),4000);
               worker.onerror=()=>{clearTimeout(timeout);reject(new Error('Use compatible preview'));};
@@ -72,7 +72,7 @@ export function createWindbreakerPreview(canvas,onPaint,onError){
       if(typeof Worker==='function'){
         let exporter;
         try{
-          exporter=new Worker(new URL('./windbreaker-worker.js?v=24p2',import.meta.url),{type:'module'});
+          exporter=new Worker(new URL('./windbreaker-worker.js?v=24p3',import.meta.url),{type:'module'});
           return await new Promise((resolve,reject)=>{
             const timeout=setTimeout(()=>reject(new Error('Use compatible export')),20000);
             exporter.onmessage=({data})=>{clearTimeout(timeout);data.type==='complete'?resolve(data.blob):reject(new Error('Use compatible export'));};

@@ -1,6 +1,6 @@
-import {PRINT_KEYS} from './renderer.js?v=22p2';
+import {PRINT_KEYS} from './renderer.js?v=24p1';
 import {OUTERWEAR,normalizeOuterwearState,renderOuterwearPixels,outerwearAsset,outerwearSelectionAt} from './outerwear-renderer.js?v=20';
-import {JACKET_PATTERNS,isJacketPattern} from './jacket-patterns.js?v=23w1';
+import {JACKET_PATTERNS,isJacketPattern} from './jacket-patterns.js?v=24p1';
 export const WINDBREAKER_DEFAULTS=Object.freeze({...OUTERWEAR.windbreaker.defaults,print:'#191d24',printSecondary:'#262626',printTertiary:'#9b9424',printFourth:'#fffcdb',printFifth:'#d9dadb',mode:'inserts',pattern:'original'});
 export function normalizeWindbreakerState(value){
   const result={...WINDBREAKER_DEFAULTS,...normalizeOuterwearState('windbreaker',value)};
@@ -21,14 +21,14 @@ function isLogo(p,width){
   const x=p/4%width*1152/width,y=Math.floor(p/4/width)*1152/width;
   return x>=216&&x<294&&y>=326&&y<354;
 }
-export function renderWindbreakerPixels(source,materials,value,output=new Uint8ClampedArray(source.length),lighting,pattern=null,width=1152){
+export function renderWindbreakerPixels(source,materials,value,output=new Uint8ClampedArray(source.length),lighting,pattern=null,width=1152,printLighting=lighting){
   const state=normalizeWindbreakerState(value);
   if(state.mode==='inserts')return renderOuterwearPixels('windbreaker',source,materials,state,output,lighting);
   const main=rgb(state.main),logoColor=rgb(state.inserts),inks=PRINT_KEYS.map(key=>rgb(state[key]));
   output.set(source);
   for(let p=0;p<source.length;p+=4){
     const a=materials[p]/255,b=materials[p+1]/255,weight=Math.min(1,a+b);if(!weight)continue;
-    const logo=b&&isLogo(p,width)?b:0,fabric=a+b-logo,shade=lighting[p]/235;
+    const logo=b&&isLogo(p,width)?b:0,fabric=a+b-logo,shade=printLighting[p]/235;
     const w0=pattern?pattern.data[p]/255:0,w1=pattern?pattern.data[p+1]/255:0,w2=pattern?pattern.data[p+2]/255:0,w3=(pattern?.extra?.[p]||0)/255,w4=(pattern?.extra?.[p+1]||0)/255,sum=w0+w1+w2+w3+w4,base=Math.max(0,1-sum),inkScale=1/Math.max(1,sum);
     for(let k=0;k<3;k++){
       const color=main[k]*base+(inks[0][k]*w0+inks[1][k]*w1+inks[2][k]*w2+inks[3][k]*w3+inks[4][k]*w4)*inkScale;

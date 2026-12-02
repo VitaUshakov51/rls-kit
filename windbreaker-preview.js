@@ -1,5 +1,5 @@
-import {normalizeWindbreakerState,renderWindbreakerPixels,windbreakerSelectionAt,windbreakerAsset,mapWindbreakerPattern} from './windbreaker-renderer.js?v=23w1';
-import {JACKET_PATTERNS,jacketPatternAsset} from './jacket-patterns.js?v=23w1';
+import {normalizeWindbreakerState,renderWindbreakerPixels,windbreakerSelectionAt,windbreakerAsset,mapWindbreakerPattern} from './windbreaker-renderer.js?v=24p1';
+import {JACKET_PATTERNS,jacketPatternAsset} from './jacket-patterns.js?v=24p1';
 import {createAssetCache} from './asset-cache.js?v=8';
 function loadImage(url){return new Promise((resolve,reject)=>{const image=new Image();image.decoding='async';image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Windbreaker image unavailable'));image.src=url;});}
 async function decode(url){
@@ -7,8 +7,8 @@ async function decode(url){
   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);const result={data:ctx.getImageData(0,0,canvas.width,canvas.height).data,width:canvas.width,height:canvas.height};canvas.width=canvas.height=1;return result;
 }
 async function loadModel(preview){
-  const [source,materials,lighting]=await Promise.all(['model','materials','lighting'].map(name=>decode(windbreakerAsset(name,{preview}))));
-  return {source:source.data,materials:materials.data,lighting:lighting.data,width:source.width,height:source.height};
+  const [source,materials,lighting,printLighting]=await Promise.all(['model','materials','lighting','print-lighting'].map(name=>decode(windbreakerAsset(name,{preview}))));
+  return {source:source.data,materials:materials.data,lighting:lighting.data,printLighting:printLighting.data,width:source.width,height:source.height};
 }
 async function loadPattern(id,preview){
   const width=preview?816:1152,height=preview?1088:1536,primary=await decode(jacketPatternAsset(id,{preview}));
@@ -21,7 +21,7 @@ export function createWindbreakerPreview(canvas,onPaint,onError){
   let promise,model,worker,pending,recycleBuffer,busy=false,revision=0,latest,latestMaterial=null,output,workerPatternId;
   const patterns=createAssetCache(id=>loadPattern(id,true),{limit:2,protectedKey:()=>latest?.pattern});
   function paint(pixels,id){if(id!==revision)return;ctx.putImageData(new ImageData(pixels,canvas.width,canvas.height),0,0);onPaint();}
-  function renderFallback(){paint(renderWindbreakerPixels(model.source,model.materials,latest,output,model.lighting,latestMaterial,model.width),revision);}
+  function renderFallback(){paint(renderWindbreakerPixels(model.source,model.materials,latest,output,model.lighting,latestMaterial,model.width,model.printLighting),revision);}
   function dispatch(){
     if(!pending||busy||!worker)return;
     const current=pending,message={type:'render',id:current.id,state:current.state},transfer=[];pending=null;busy=true;
@@ -42,7 +42,7 @@ export function createWindbreakerPreview(canvas,onPaint,onError){
         model=await loadModel(true);canvas.width=model.width;canvas.height=model.height;output=new Uint8ClampedArray(model.source.length);
         if(typeof Worker==='function'){
           try{
-            worker=new Worker(new URL('./windbreaker-worker.js?v=23w1',import.meta.url),{type:'module'});
+            worker=new Worker(new URL('./windbreaker-worker.js?v=24p1',import.meta.url),{type:'module'});
             await new Promise((resolve,reject)=>{
               const timeout=setTimeout(()=>reject(new Error('Use compatible preview')),4000);
               worker.onerror=()=>{clearTimeout(timeout);reject(new Error('Use compatible preview'));};
@@ -72,7 +72,7 @@ export function createWindbreakerPreview(canvas,onPaint,onError){
       if(typeof Worker==='function'){
         let exporter;
         try{
-          exporter=new Worker(new URL('./windbreaker-worker.js?v=23w1',import.meta.url),{type:'module'});
+          exporter=new Worker(new URL('./windbreaker-worker.js?v=24p1',import.meta.url),{type:'module'});
           return await new Promise((resolve,reject)=>{
             const timeout=setTimeout(()=>reject(new Error('Use compatible export')),20000);
             exporter.onmessage=({data})=>{clearTimeout(timeout);data.type==='complete'?resolve(data.blob):reject(new Error('Use compatible export'));};
@@ -82,7 +82,7 @@ export function createWindbreakerPreview(canvas,onPaint,onError){
       }
       const [full,material]=await Promise.all([loadModel(false),snapshot.mode==='print'?loadPattern(snapshot.pattern,false):null]);
       const native=document.createElement('canvas');native.width=full.width;native.height=full.height;
-      native.getContext('2d',{alpha:false}).putImageData(new ImageData(renderWindbreakerPixels(full.source,full.materials,snapshot,undefined,full.lighting,material,full.width),full.width,full.height),0,0);
+      native.getContext('2d',{alpha:false}).putImageData(new ImageData(renderWindbreakerPixels(full.source,full.materials,snapshot,undefined,full.lighting,material,full.width,full.printLighting),full.width,full.height),0,0);
       const canvas=document.createElement('canvas');canvas.width=2160;canvas.height=2880;const ctx=canvas.getContext('2d',{alpha:false});ctx.imageSmoothingQuality='high';ctx.drawImage(native,0,0,2160,2880);
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));native.width=native.height=canvas.width=canvas.height=1;return blob;
     }

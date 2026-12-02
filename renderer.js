@@ -33,11 +33,31 @@ export const PATTERNS = Object.freeze([
   {"id":"city-bars","name":"Городской ритм","vector":true,"colors":["#017f96","#47aac9"],"base":"#63c5d5","shirtOnly":true,"secondary":true},
   {"id":"ornament-stripes","name":"Орнаментальные полосы","vector":true,"colors":["#2c7a99"],"base":"#000000","shirtOnly":true},
   {"id":"fracture-v","name":"Разлом","vector":true,"colors":["#333333"],"base":"#ffffff","shirtOnly":true},
-  {"id":"fade-lines","name":"Полосы с затуханием","vector":true,"colors":["#082c73"],"base":"#ffffff","shirtOnly":true}
+  {"id":"fade-lines","name":"Полосы с затуханием","vector":true,"colors":["#082c73"],"base":"#ffffff","shirtOnly":true},
+  {"id":"falling-diamonds","name":"Россыпь ромбов","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#ffffff","colors":["#ff0000"]},
+  {"id":"beast-roar","name":"Оскал","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#ffffff","colors":["#000000"]},
+  {"id":"diamond-grid","name":"Ромбовая сетка","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#01bee4","colors":["#1b4a7e"]},
+  {"id":"shadow-chevron","name":"Теневые шевроны","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#ffffff","colors":["#000000"]},
+  {"id":"sawtooth-diagonal","name":"Зубчатая диагональ","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#000000","colors":["#84898c","#f58d8b","#a2a7ab"],"secondary":true,"tertiary":true},
+  {"id":"wide-white-stripes","name":"Широкие белые полосы","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#ff0009","colors":["#ffffff"]},
+  {"id":"contour-lines","name":"Контурные линии","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#009fad","colors":["#000000"]},
+  {"id":"tricolor-stripe","name":"Триколор","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#ffffff","colors":["#cccccc","#00ab59","#e93247"],"secondary":true,"tertiary":true},
+  {"id":"gold-ripple","name":"Золотая рябь","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#fff215","colors":["#ffcc2a"]},
+  {"id":"mint-dash","name":"Мятная диагональ","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#ffffff","colors":["#cccccc","#01bee4","#222120"],"secondary":true,"tertiary":true},
+  {"id":"black-pinstripe","name":"Чёрные штрихи","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#ee3338","colors":["#000000"]},
+  {"id":"graphite-houndstooth","name":"Графитовая лапка","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#000000","colors":["#333333"]},
+  {"id":"green-hoops","name":"Горизонтальные полосы","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#167b43","colors":["#25b461"]},
+  {"id":"red-interference","name":"Красные помехи","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#000000","colors":["#ee3338"]},
+  {"id":"scarlet-jags","name":"Алые зигзаги","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#e93247","colors":["#b72e33"]},
+  {"id":"espresso-stripes","name":"Шоколадные полосы","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#ffffff","colors":["#381801"]},
+  {"id":"white-pinstripe","name":"Белые штрихи","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#ee3338","colors":["#ffffff"]},
+  {"id":"silver-sashes","name":"Серебряные ленты","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#ffffff","colors":["#000000"]},
+  {"id":"smoke-pillars","name":"Дымчатые колонны","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#000000","colors":["#ffffff"]},
+  {"id":"ice-chevron","name":"Ледяные шевроны","vector":true,"shirtOnly":true,"kitOnly":true,"base":"#ffffff","colors":["#a2a7ab","#c1c6c9"],"secondary":true}
 ]);
 const SHIRT_ONLY_PATTERNS=new Set(['dragon','lion','geometry','speed','barcode','gold-veins','diagonal-halftone','skyline','paisley','bolt-burst','grunge-bands','racing-lines','radial-burst','stone-camo','tiger-stripes','halftone-wave','crystal','hex-gradient','zigzag','torn-shapes','city-bars','ornament-stripes','fracture-v','fade-lines']);
 export function canPrintShorts(id){
-  return id!=='none'&&PATTERNS.some(p=>p.id===id)&&!SHIRT_ONLY_PATTERNS.has(id);
+  return id!=='none'&&PATTERNS.some(p=>p.id===id&&!p.shirtOnly)&&!SHIRT_ONLY_PATTERNS.has(id);
 }
 export function patternAsset(id,{preview=false,bitmap=false,extra=false}={}){
   // Preview bitmaps are rendered directly from the original curves at the

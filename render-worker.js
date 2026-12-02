@@ -1,4 +1,4 @@
-import {createRenderer} from './renderer.js?v=22p2';
+import {createRenderer} from './renderer.js?v=24p1';
 let renderer,pattern=null,patternId=null;
 globalThis.onmessage=event=>{
   const message=event.data;

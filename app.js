@@ -1,16 +1,16 @@
-import {OUTLINE_KEYS, PATTERNS, PRINT_KEYS, normalizeState,restoreState,applyReferenceColors, renderPixels,createRenderer,createPicker,patternAsset,shortsPatternAsset,canPrintShorts,modelAsset} from './renderer.js?v=22p2';
+import {OUTLINE_KEYS, PATTERNS, PRINT_KEYS, normalizeState,restoreState,applyReferenceColors, renderPixels,createRenderer,createPicker,patternAsset,shortsPatternAsset,canPrintShorts,modelAsset} from './renderer.js?v=24p1';
 import {drawSurname} from './surname.js?v=8';
 import {createAssetCache} from './asset-cache.js?v=8';
 import {drawBoots,BOOT_PLACEMENTS} from './boots.js?v=8';
 import {createExportFeedback,waitForExportPaint} from './export-feedback.js?v=12';
 import {normalizeSuitState,suitAsset} from './suit-renderer.js?v=20';
 import {createSuitPreview} from './suit-preview.js?v=20';
-import {normalizeTrainingState,applyTrainingReferenceColors,trainingAsset} from './training-renderer.js?v=23w1';
-import {createTrainingPreview} from './training-preview.js?v=23w1';
+import {normalizeTrainingState,applyTrainingReferenceColors,trainingAsset} from './training-renderer.js?v=24p1';
+import {createTrainingPreview} from './training-preview.js?v=24p1';
 import {OUTERWEAR,createOuterwearConfig} from './outerwear-renderer.js?v=20';
-import {JACKET_PATTERNS,isJacketPattern} from './jacket-patterns.js?v=23w1';
-import {normalizeWindbreakerState,applyWindbreakerReferenceColors,windbreakerAsset} from './windbreaker-renderer.js?v=23w1';
-import {createWindbreakerPreview} from './windbreaker-preview.js?v=23w1';
+import {JACKET_PATTERNS,isJacketPattern} from './jacket-patterns.js?v=24p1';
+import {normalizeWindbreakerState,applyWindbreakerReferenceColors,windbreakerAsset} from './windbreaker-renderer.js?v=24p1';
+import {createWindbreakerPreview} from './windbreaker-preview.js?v=24p1';
 import {recordMockupDownload} from './download-stats.js?v=22';
 const $ = id => document.getElementById(id);
 const STORAGE = 'rls-kit-builder-v1';
@@ -124,7 +124,7 @@ async function startWorker(){
   if(typeof Worker!=='function')return false;
   let worker;
   try{
-    worker=new Worker(new URL('./render-worker.js?v=22p2',import.meta.url),{type:'module'});
+    worker=new Worker(new URL('./render-worker.js?v=24p1',import.meta.url),{type:'module'});
     await new Promise((resolve,reject)=>{
       const timeout=setTimeout(()=>reject(new Error('Worker unavailable')),5000);
       worker.onerror=()=>{clearTimeout(timeout);reject(new Error('Worker unavailable'));};
@@ -368,7 +368,8 @@ for(const button of document.querySelectorAll('.pattern-card')) button.addEventL
     if(isTraining)await trainingPreview.preparePattern(id);else if(isWindbreaker)await outerwear.windbreaker.preview.preparePattern(id);else await loadPattern(id);
     if(request===patternRequest&&product===target){
       const colors=isTraining?trainingState:isWindbreaker?outerwear.windbreaker.state:state,preset=PATTERNS.find(p=>p.id===id);colors.pattern=id;
-      if(isTraining)colors.topMode='print';else if(isWindbreaker)colors.mode='print';else if(!canPrintShorts(id))state.shortsPrintEnabled=false;
+      if(isTraining)colors.topMode='print';else if(isWindbreaker)colors.mode='print';
+      else{if(!canPrintShorts(id))state.shortsPrintEnabled=false;if(preset.kitOnly)state.shirt=preset.base;}
       preset.colors?.forEach((color,i)=>colors[PRINT_KEYS[i]]=color);
       if(isTraining){if(PRINT_KEYS.indexOf(trainingSelected)>=(preset.colors?.length||1))trainingSelected='print';}
       else if(isWindbreaker){if(PRINT_KEYS.indexOf(outerwear.windbreaker.selected)>=(preset.colors?.length||1))outerwear.windbreaker.selected='print';}
@@ -455,7 +456,7 @@ $('download').addEventListener('click',async()=>{
     if(exportProduct==='suit')blob=await suitPreview.export(exportState);
     if(exportProduct==='kit'&&typeof Worker==='function'){
       let exporter;
-      try{exporter=new Worker(new URL('./export-worker.js?v=22p2',import.meta.url),{type:'module'});blob=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Export timeout')),20000);exporter.onmessage=event=>{clearTimeout(timeout);event.data.type==='complete'?resolve(event.data.blob):reject(new Error('Use compatible export'));};exporter.onerror=()=>{clearTimeout(timeout);reject(new Error('Use compatible export'));};exporter.postMessage({state:exportState});});}
+      try{exporter=new Worker(new URL('./export-worker.js?v=24p1',import.meta.url),{type:'module'});blob=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Export timeout')),20000);exporter.onmessage=event=>{clearTimeout(timeout);event.data.type==='complete'?resolve(event.data.blob):reject(new Error('Use compatible export'));};exporter.onerror=()=>{clearTimeout(timeout);reject(new Error('Use compatible export'));};exporter.postMessage({state:exportState});});}
       catch{}finally{exporter?.terminate();}
     }
     if(!blob&&exportProduct==='kit'){
